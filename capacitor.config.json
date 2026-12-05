@@ -1,0 +1,6 @@
+{
+  "appId": "com.soundlab.app",
+  "appName": "Sound Lab",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#0d3440" }
+}

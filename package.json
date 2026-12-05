@@ -1,0 +1,20 @@
+{
+  "name": "sound-lab",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sound Lab: speed, pitch, helium, instrumental and effects for audio and video.",
+  "scripts": {
+    "vendor": "cp node_modules/lamejs/lame.min.js www/lame.min.js",
+    "sync": "npm run vendor && cap sync ios"
+  },
+  "dependencies": {
+    "@capacitor/core": "^9.1.0",
+    "@capacitor/filesystem": "^9.0.0",
+    "@capacitor/ios": "^9.1.0",
+    "@capacitor/share": "^9.0.2",
+    "lamejs": "^1.2.1"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^9.1.0"
+  }
+}

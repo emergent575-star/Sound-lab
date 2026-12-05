@@ -1,0 +1,75 @@
+name: Build iOS app (IPA)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    # GitHub's Xcode 27 image: Xcode 27.x with the iOS 27 SDK.
+    runs-on: xcode-27
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Copy the web app into the iOS project
+        run: npm run sync
+
+      - name: Use the newest Xcode 27
+        run: |
+          XCODE=$(ls -d /Applications/Xcode_27*.app | sort -V | tail -1)
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Build (unsigned)
+        run: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=1.0.${{ github.run_number }} \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }}
+
+      - name: Package IPA
+        run: |
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -qry ../SoundLab.ipa Payload
+          ls -lh ../SoundLab.ipa
+
+      - name: Upload IPA as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SoundLab-ipa
+          path: SoundLab.ipa
+
+      - name: Publish IPA to the "latest" release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: Sound Lab (latest build)
+          prerelease: false
+          make_latest: true
+          body: |
+            Unsigned Sound Lab build ${{ github.run_number }} from commit ${{ github.sha }}, built with Xcode 27 for iOS 27.
+            Install it with a sideloading tool such as AltStore, SideStore or Sideloadly (they sign it with your Apple ID).
+          files: SoundLab.ipa
