@@ -1,0 +1,45 @@
+workflows:
+  ios-unsigned-ipa:
+    name: Sound Lab iOS (unsigned IPA)
+    instance_type: mac_mini_m2
+    max_build_duration: 60
+    environment:
+      xcode: latest
+      node: 24
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+    scripts:
+      - name: Install dependencies
+        script: npm ci
+      - name: Copy the web app into the iOS project
+        script: npm run sync
+      - name: Show Xcode and iOS SDK
+        script: |
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+      - name: Build (unsigned)
+        script: |
+          xcodebuild \
+            -project ios/App/App.xcodeproj \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/App.xcarchive \
+            archive \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            MARKETING_VERSION=1.0.$BUILD_NUMBER \
+            CURRENT_PROJECT_VERSION=$BUILD_NUMBER
+      - name: Package IPA
+        script: |
+          mkdir -p build/Payload
+          cp -R build/App.xcarchive/Products/Applications/App.app build/Payload/
+          cd build && zip -qry ../SoundLab.ipa Payload
+          ls -lh ../SoundLab.ipa
+    artifacts:
+      - SoundLab.ipa
